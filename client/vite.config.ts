@@ -12,4 +12,7 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    target: ['es2020', 'chrome80', 'safari14'],
+  },
 })

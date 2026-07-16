@@ -3,11 +3,6 @@ import { API_BASE } from './config';
 
 type SSEHandler = (type: string, data: Record<string, unknown>) => void;
 
-/**
- * Send a chat message and stream the response via SSE.
- * Calls onEvent for each SSE event received.
- * Returns an abort function to cancel the stream.
- */
 export function sendChatMessage(
   params: {
     conversationId?: string | null;
@@ -54,9 +49,8 @@ export function sendChatMessage(
 
         buffer += decoder.decode(value, { stream: true });
 
-        // Parse SSE events: data: {...}\n\n
         const lines = buffer.split('\n');
-        buffer = lines.pop() || ''; // Keep incomplete line in buffer
+        buffer = lines.pop() || '';
 
         for (const line of lines) {
           if (line.startsWith('data: ')) {
@@ -72,7 +66,6 @@ export function sendChatMessage(
     } catch (err: unknown) {
       if (!cancelled) {
         const msg = err instanceof Error ? err.message : 'Stream error';
-        // Don't report abort errors
         if (msg !== 'The operation was aborted' && !msg.includes('abort')) {
           onError?.(msg);
         }
