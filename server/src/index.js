@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { Router } from 'express';
 import cors from 'cors';
 import { fileURLToPath } from 'url';
 import path from 'path';
@@ -7,7 +7,9 @@ import { config, API_PREFIX } from './config.js';
 import { fileRouter } from './routes/files.js';
 import { conversationRouter } from './routes/conversations.js';
 import { chatRouter } from './routes/chat.js';
+import { wechatRouter } from './routes/wechat.js';
 import { initDatabase } from './services/database.js';
+import { authRouter } from './middleware/authMiddleware.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,7 +18,7 @@ const app = express();
 
 // Middleware
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://localhost:5174', 'http://127.0.0.1:5173'],
+  origin: ['http://localhost:5173', 'http://localhost:5174', 'http://127.0.0.1:5173', 'https://qyapi.weixin.qq.com'],
   credentials: true,
 }));
 app.use(express.json({ limit: '50mb' }));
@@ -37,6 +39,12 @@ app.use(`${API_PREFIX}/conversations`, conversationRouter);
 app.use(`${API_PREFIX}/chat`, chatRouter);
 app.use(`${API_PREFIX}/uploads`, express.static(config.upload.baseDir));
 
+// WeChat routes
+app.use(`${API_PREFIX}/wechat`, wechatRouter);
+
+// Auth routes
+app.use(`${API_PREFIX}/auth`, authRouter(Router()));
+
 // Health check
 app.get(`${API_PREFIX}/health`, (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
@@ -54,6 +62,7 @@ app.use((err, req, res, next) => {
 // Initialize database then start server
 initDatabase().then(() => {
   app.listen(config.port, () => {
+    const wechatEnabled = config.wechat.corpId && config.wechat.secret;
     console.log(`
 ╔══════════════════════════════════════════════╗
 ║         🤖 AI Chatbot Server Ready           ║
@@ -61,6 +70,10 @@ initDatabase().then(() => {
 ║  Port:        ${String(config.port).padEnd(30)}║
 ║  API:         http://localhost:${String(config.port).padEnd(21)}║
 ║  Model:       ${config.qwenModel.padEnd(33)}║
+║  WeChat:      ${(wechatEnabled ? '✅ Enabled' : '❌ Disabled').padEnd(30)}║
+║──────────────────────────────────────────────║
+║  Health:      /chatbot-api/health            ║
+║  WeChat CB:   /chatbot-api/wechat/callback   ║
 ╚══════════════════════════════════════════════╝
     `);
   });

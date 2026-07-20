@@ -54,7 +54,7 @@ async function extractTextFromDOCX(filePath) {
 /**
  * Extract text from an image using DashScope OCR API (qwen-vl-ocr)
  */
-async function extractTextFromImage(filePath) {
+export async function extractTextFromImage(filePath) {
   try {
     const client = getDashScopeClient();
     const imageBuffer = await fs.readFile(filePath);
